@@ -1,1 +1,47 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Моё приложение</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    body {
+      margin: 0; padding: 24px; text-align: center;
+      font-family: -apple-system, sans-serif;
+      background: var(--tg-theme-bg-color, #fff);
+      color: var(--tg-theme-text-color, #000);
+    }
+    #count { font-size: 64px; margin: 24px 0; }
+    button {
+      font-size: 20px; padding: 14px 28px; border: 0; border-radius: 12px;
+      background: var(--tg-theme-button-color, #3390ec);
+      color: var(--tg-theme-button-text-color, #fff);
+    }
+  </style>
+</head>
+<body>
+  <h2 id="hello">Привет!</h2>
+  <div id="count">0</div>
+  <button id="btn">Нажми меня</button>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const user = tg.initDataUnsafe?.user;
+    if (user) {
+      document.getElementById('hello').textContent = 'Привет, ' + user.first_name + '!';
+    }
+
+    let n = 0;
+    document.getElementById('btn').onclick = () => {
+      n++;
+      document.getElementById('count').textContent = n;
+      tg.HapticFeedback.impactOccurred('light');
+    };
+  </script>
+</body>
+</html>

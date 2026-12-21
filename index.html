@@ -2,152 +2,70 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Игра</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Звёздный клуб</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   * { box-sizing: border-box; }
-  body {
-    margin: 0; padding: 16px; min-height: 100vh; text-align: center;
-    font-family: -apple-system, Arial, sans-serif; color: #fff;
-    background: linear-gradient(180deg, #0b1d3a, #1d3b6b);
-  }
+  body { margin: 0; min-height: 100vh; color: #fff; text-align: center;
+    font-family: -apple-system, Roboto, sans-serif;
+    background: linear-gradient(180deg, #0b1d3a, #1c3d6e 60%, #0b1d3a); overflow-x: hidden; }
   #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-  .wrap { position: relative; z-index: 1; max-width: 420px; margin: 0 auto; }
-  .balance { font-size: 22px; margin: 8px 0 16px; }
-  .card {
-    background: rgba(255,255,255,0.1); border-radius: 18px;
-    padding: 16px; margin-bottom: 16px; backdrop-filter: blur(6px);
-  }
-  .road { font-size: 44px; letter-spacing: 6px; min-height: 60px; margin: 12px 0; }
-  .mult { font-size: 32px; font-weight: bold; margin: 8px 0; }
-  button {
-    font-size: 18px; padding: 12px 22px; margin: 4px; border: 0;
-    border-radius: 12px; background: #3390ec; color: #fff;
-  }
-  button.green { background: #2fb344; }
-  button:disabled { opacity: 0.4; }
-  .bets button { background: rgba(255,255,255,0.2); padding: 8px 16px; }
-  .bets button.active { background: #f5a623; }
-  #msg { min-height: 24px; margin-top: 8px; }
+  .wrap { position: relative; z-index: 1; padding: 14px; max-width: 480px; margin: 0 auto; }
+  .balance { font-size: 28px; font-weight: 700; padding: 10px; border-radius: 16px;
+    background: rgba(255,255,255,.12); backdrop-filter: blur(6px); }
+  .tabs { display: flex; gap: 6px; margin-top: 12px; }
+  .tabs button { flex: 1; margin: 0; padding: 10px 4px; font-size: 15px; background: rgba(255,255,255,.15); }
+  .tabs button.on { background: #3390ec; }
+  .card { margin-top: 12px; padding: 14px; border-radius: 20px;
+    background: rgba(255,255,255,.1); backdrop-filter: blur(6px); }
+  .hide { display: none; }
+  h2 { margin: 0 0 10px; }
+  button { font-size: 17px; padding: 11px 18px; margin: 5px; border: 0; border-radius: 14px;
+    color: #fff; background: #3390ec; font-weight: 600; }
+  button:disabled { opacity: .4; }
+  button.green { background: #2ea043; } button.red { background: #d9534f; }
+  button.bet { background: rgba(255,255,255,.2); } button.bet.on { background: #f5a623; }
+  .road { display: flex; gap: 3px; justify-content: center; margin: 10px 0; }
+  .lane { width: 36px; height: 52px; border-radius: 8px; background: rgba(0,0,0,.35);
+    display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .lane.done { background: rgba(46,160,67,.5); } .lane.cow { background: rgba(245,166,35,.5); }
+  .lane.hit { background: rgba(217,83,79,.7); }
+  .sky { position: relative; height: 200px; border-radius: 16px; margin: 10px 0; overflow: hidden;
+    background: linear-gradient(180deg, #02040d, #10264d); }
+  #moon { position: absolute; top: 8px; right: 20px; font-size: 40px; }
+  #rocket { position: absolute; left: 50%; bottom: 0; font-size: 40px; transform: translateX(-50%); transition: bottom .1s linear; }
+  #mult { position: absolute; left: 12px; top: 10px; font-size: 30px; font-weight: 800; }
+  .msg { min-height: 24px; margin-top: 6px; font-size: 17px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .case { padding: 10px 6px; border-radius: 14px; background: rgba(0,0,0,.3); border: 2px solid; font-size: 14px; }
+  .case b { display: block; font-size: 30px; }
+  #reel { font-size: 56px; min-height: 76px; }
+  .note { opacity: .6; font-size: 12px; margin-top: 14px; }
 </style>
 </head>
 <body>
 <canvas id="snow"></canvas>
 <div class="wrap">
   <div class="balance">⭐ <span id="bal">10</span></div>
-
-  <div class="card">
-    <h3>Коровка 🐄</h3>
-    <div class="bets" id="bets">
-      Ставка:
-      <button data-b="1" class="active">1</button>
-      <button data-b="2">2</button>
-      <button data-b="5">5</button>
-    </div>
-    <div class="road" id="road">🐄</div>
-    <div class="mult" id="mult">x1.00</div>
-    <button id="start">Начать</button>
-    <button id="jump" disabled>Прыгнуть</button>
-    <button id="take" class="green" disabled>Забрать</button>
-    <div id="msg"></div>
+  <div class="tabs">
+    <button class="on" data-tab="cow">🐄 Коровка</button>
+    <button data-tab="rocket">🚀 Ракета</button>
+    <button data-tab="cases">🎁 Кейсы</button>
   </div>
-</div>
 
-<script>
-const tg = window.Telegram.WebApp;
-tg.ready(); tg.expand();
+  <div class="card" id="cow">
+    <h2>Коровка</h2>
+    <div>Ставка: <span class="bets"></span></div>
+    <div class="road" id="road"></div>
+    <div>Забрать сейчас: <b id="cwin">0</b> ⭐</div>
+    <button class="green" id="cstart">Начать</button>
+    <button id="cjump" disabled>Прыгнуть</button>
+    <button class="red" id="ccash" disabled>Забрать</button>
+    <div class="msg" id="cmsg"></div>
+  </div>
 
-// ----- баланс (игровые звёзды, бесплатные) -----
-let balance = parseFloat(localStorage.getItem('balance'));
-if (isNaN(balance)) balance = 10;
-function saveBalance() {
-  localStorage.setItem('balance', balance);
-  document.getElementById('bal').textContent = balance.toFixed(2).replace(/\.00$/, '');
-}
-saveBalance();
-
-// ----- коровка -----
-let bet = 1, playing = false, step = 0, mult = 1;
-const road = document.getElementById('road');
-const multEl = document.getElementById('mult');
-const msg = document.getElementById('msg');
-const btnStart = document.getElementById('start');
-const btnJump = document.getElementById('jump');
-const btnTake = document.getElementById('take');
-
-document.querySelectorAll('#bets button').forEach(b => {
-  b.onclick = () => {
-    if (playing) return;
-    bet = Number(b.dataset.b);
-    document.querySelectorAll('#bets button').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-  };
-});
-
-function render() {
-  road.textContent = '🟩'.repeat(step) + '🐄';
-  multEl.textContent = 'x' + mult.toFixed(2);
-}
-
-btnStart.onclick = () => {
-  if (balance < bet) { msg.textContent = 'Не хватает звёзд'; return; }
-  balance -= bet; saveBalance();
-  playing = true; step = 0; mult = 1; msg.textContent = '';
-  render();
-  btnStart.disabled = true; btnJump.disabled = false; btnTake.disabled = true;
-};
-
-btnJump.onclick = () => {
-  if (!playing) return;
-  const crashChance = Math.min(0.15 + step * 0.06, 0.6);
-  if (Math.random() < crashChance) {
-    road.textContent = '🟩'.repeat(step) + '💥🚗';
-    msg.textContent = 'Сбила машина! Ставка потеряна';
-    endGame();
-    tg.HapticFeedback?.notificationOccurred('error');
-  } else {
-    step++; mult = Math.pow(1.35, step);
-    render();
-    btnTake.disabled = false;
-    tg.HapticFeedback?.impactOccurred('light');
-  }
-};
-
-btnTake.onclick = () => {
-  if (!playing || step === 0) return;
-  const win = bet * mult;
-  balance += win; saveBalance();
-  msg.textContent = 'Забрал ' + win.toFixed(2) + ' ⭐';
-  endGame();
-  tg.HapticFeedback?.notificationOccurred('success');
-};
-
-function endGame() {
-  playing = false;
-  btnStart.disabled = false; btnJump.disabled = true; btnTake.disabled = true;
-}
-
-// ----- снежинки -----
-const cv = document.getElementById('snow');
-const ctx = cv.getContext('2d');
-function resize() { cv.width = innerWidth; cv.height = innerHeight; }
-resize(); addEventListener('resize', resize);
-const flakes = Array.from({ length: 70 }, () => ({
-  x: Math.random() * innerWidth, y: Math.random() * innerHeight,
-  r: Math.random() * 3 + 1, s: Math.random() * 1 + 0.4, d: Math.random() * 2
-}));
-function snow() {
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  flakes.forEach(f => {
-    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
-    f.y += f.s; f.x += Math.sin(f.y / 30 + f.d) * 0.5;
-    if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; }
-  });
-  requestAnimationFrame(snow);
-}
-snow();
-</script>
-</body>
-</html>
+  <div class="card hide" id="rocket">
+    <h2>Ракета до Луны</h2>
+    <div>Ставка: <span class="bets"></span></div>
+    <div class="sky"><div id="mult">x1.00</div><div id="moon">🌕</div><div id="rocket">🚀</div></div>

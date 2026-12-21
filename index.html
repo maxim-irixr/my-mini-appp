@@ -1,380 +1,45 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Звёздный клуб</title>
-<script>
-window.onerror = function (m, s, l) {
-  var e = document.getElementById('err');
-  if (e) { e.style.display = 'block'; e.textContent = 'Ошибка: ' + m + ' (строка ' + l + ')'; }
-};
-</script>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; min-height: 100vh; color: #fff; text-align: center; user-select: none;
-    font-family: -apple-system, Roboto, sans-serif;
-    background: radial-gradient(circle at 50% 0%, #2b5aa8, #0b1d3a 70%); overflow-x: hidden; }
-  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-  #err { display: none; position: fixed; top: 0; left: 0; right: 0; z-index: 99; background: #b00020; padding: 8px; font-size: 13px; }
-  .wrap { position: relative; z-index: 1; padding: 14px; max-width: 480px; margin: 0 auto; }
-  .balance { font-size: 30px; font-weight: 800; padding: 12px; border-radius: 18px;
-    background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.08));
-    border: 1px solid rgba(255,255,255,.25); box-shadow: 0 4px 16px rgba(0,0,0,.35); }
-  .balance.pop { animation: pop .4s; }
-  @keyframes pop { 50% { transform: scale(1.12); color: #ffd700; } }
-  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-  .shake { animation: shake .3s; }
-  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 12px; }
-  .card { margin-top: 12px; padding: 14px; border-radius: 22px;
-    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06));
-    border: 1px solid rgba(255,255,255,.2); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
-  .hide { display: none; }
-  h2 { margin: 0 0 10px; }
-  button { font-size: 17px; font-weight: 700; padding: 12px 18px; margin: 5px; border: 0; color: #fff;
-    border-radius: 14px; touch-action: manipulation; cursor: pointer;
-    background: linear-gradient(180deg, #4aa3ff, #2368d8); box-shadow: 0 5px 0 #153f8f, 0 8px 14px rgba(0,0,0,.4);
-    transition: transform .08s, box-shadow .08s; }
-  button:active { transform: translateY(4px); box-shadow: 0 1px 0 #153f8f, 0 2px 6px rgba(0,0,0,.4); }
-  button:disabled { opacity: .4; }
-  button.green { background: linear-gradient(180deg, #4be06a, #1f9a3a); box-shadow: 0 5px 0 #136325, 0 8px 14px rgba(0,0,0,.4); }
-  button.red { background: linear-gradient(180deg, #ff7a73, #cc2f2a); box-shadow: 0 5px 0 #86191a, 0 8px 14px rgba(0,0,0,.4); }
-  button.gold { background: linear-gradient(180deg, #ffd45a, #e8962a); box-shadow: 0 5px 0 #9a5d10, 0 8px 14px rgba(0,0,0,.4); }
-  .tabs button { margin: 0; padding: 8px 2px; font-size: 11px; line-height: 1.3; }
-  .tabs button span { display: block; font-size: 22px; }
-  .tabs button.on, button.bet.on, button.side.on { background: linear-gradient(180deg, #ffd45a, #e8962a); box-shadow: 0 5px 0 #9a5d10; }
-  .road { position: relative; display: flex; gap: 3px; margin: 18px 0; }
-  .lane { flex: 1; height: 58px; border-radius: 8px; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; font-size: 18px; transition: background .3s; }
-  .lane.done { background: rgba(46,160,67,.6); }
-  #cowsprite { position: absolute; top: 50%; left: 5.5%; font-size: 32px; transform: translate(-50%, -50%); transition: left .35s ease, transform .4s, opacity .4s; z-index: 2; }
-  #cowsprite.hop { animation: hop .35s; }
-  @keyframes hop { 50% { margin-top: -36px; } }
-  #cowsprite.dead { transform: translate(-50%, -50%) rotate(180deg); opacity: .5; }
-  .car { position: absolute; top: 50%; font-size: 34px; transform: translate(-50%, -50%); animation: car .3s ease-out; z-index: 3; }
-  @keyframes car { from { margin-left: 120px; opacity: 0; } }
-  .sky { position: relative; height: 200px; border-radius: 16px; margin: 10px 0; overflow: hidden; background: linear-gradient(180deg, #02040d, #10264d); }
-  #moon { position: absolute; top: 8px; right: 20px; font-size: 40px; }
-  #rk { position: absolute; left: 50%; bottom: 0; font-size: 40px; transform: translateX(-50%); transition: bottom .1s linear; }
-  #mult { position: absolute; left: 12px; top: 10px; font-size: 30px; font-weight: 800; }
-  .msg { min-height: 24px; margin-top: 6px; font-size: 17px; font-weight: 600; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-  .case { padding: 12px 6px; border-radius: 16px; background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.5)); border: 2px solid; transition: transform .1s; }
-  .case:active { transform: scale(.94); }
-  .av { position: relative; width: 66px; height: 66px; border-radius: 50%; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; border: 3px solid rgba(255,255,255,.6); }
-  .av small { position: absolute; bottom: -6px; right: -8px; background: #000; border-radius: 10px; font-size: 12px; padding: 1px 6px; }
-  .av em { position: absolute; top: -8px; left: -8px; font-style: normal; font-size: 18px; }
-  .nm { font-weight: 700; font-size: 14px; } .pr { opacity: .85; font-size: 13px; margin-top: 2px; }
-  #reelbox { position: relative; height: 104px; overflow: hidden; border-radius: 14px; background: rgba(0,0,0,.4); margin: 8px 0; }
-  #reelbox::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: #ffd700; box-shadow: 0 0 10px #ffd700; z-index: 2; }
-  #strip { display: flex; height: 100%; align-items: center; padding-left: 0; will-change: transform; }
-  .item { flex: none; width: 80px; height: 88px; margin-right: 4px; border-radius: 12px; border: 2px solid; background: rgba(255,255,255,.08); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 32px; }
-  .item b { font-size: 13px; margin-top: 2px; }
-  .win { animation: pop .6s 3; }
-  .big { font-size: 64px; min-height: 84px; }
-  .note { opacity: .6; font-size: 12px; margin-top: 14px; }
-</style>
-</head>
-<body>
-<canvas id="snow"></canvas>
-<div id="err"></div>
-<div class="wrap">
-  <div class="balance" id="balbox">⭐ <span id="bal">10</span></div>
-  <div class="tabs">
-    <button class="on" data-tab="g-cow"><span>🐄</span>Коровка</button>
-    <button data-tab="g-rocket"><span>🚀</span>Ракета</button>
-    <button data-tab="g-cases"><span>🎁</span>Кейсы</button>
-    <button data-tab="g-coin"><span>🪙</span>Монета</button>
-    <button data-tab="g-wheel"><span>🎡</span>Колесо</button>
-  </div>
-
-  <div class="card" id="g-cow">
-    <h2>Коровка</h2>
-    <div>Ставка: <span class="bets"></span></div>
-    <div class="road" id="road"></div>
-    <div>Забрать сейчас: <b id="cwin">0</b> ⭐</div>
-    <button class="green" id="cstart">Начать</button>
-    <button id="cjump" disabled>Прыгнуть</button>
-    <button class="red" id="ccash" disabled>Забрать</button>
-    <div class="msg" id="cmsg"></div>
-  </div>
-
-  <div class="card hide" id="g-rocket">
-    <h2>Ракета до Луны</h2>
-    <div>Ставка: <span class="bets"></span></div>
-    <div class="sky"><div id="mult">x1.00</div><div id="moon">🌕</div><div id="rk">🚀</div></div>
-    <button class="green" id="rstart">Взлёт</button>
-    <button class="red" id="rcash" disabled>Забрать</button>
-    <div class="msg" id="rmsg">Долетит до Луны, это x2 автоматически.</div>
-  </div>
-
-  <div class="card hide" id="g-cases">
-    <h2>Кейсы</h2>
-    <div id="tiers"></div>
-    <div id="reelbox"><div id="strip"></div></div>
-    <div class="msg" id="kmsg">Выбери кейс</div>
-    <div class="grid" id="grid"></div>
-  </div>
-
-  <div class="card hide" id="g-coin">
-    <h2>Монетка</h2>
-    <div>Ставка: <span class="bets"></span></div>
-    <div class="big" id="coin">🪙</div>
-    <div>
-      <button class="side on" data-s="0">Орёл</button>
-      <button class="side" data-s="1">Решка</button>
-    </div>
-    <button class="green" id="fstart">Бросить (x1.9)</button>
-    <div class="msg" id="fmsg">Угадай сторону.</div>
-  </div>
-
-  <div class="card hide" id="g-wheel">
-    <h2>Колесо удачи</h2>
-    <div class="big" id="wprize">🎡</div>
-    <button class="gold" id="wspin">Крутить бесплатно</button>
-    <div class="msg" id="wmsg">Раз в минуту бесплатно.</div>
-  </div>
-
-  <div id="bonusbox"></div>
-  <div class="note">Игровые звёзды бесплатные, их нельзя купить или вывести. Это просто игра.</div>
-</div>
-
-<script>
-var tg = window.Telegram.WebApp; tg.ready(); tg.expand();
-var $ = function (id) { return document.getElementById(id); };
-var hap = function (t) { try { tg.HapticFeedback.notificationOccurred(t); } catch (e) {} };
-var tap = function () { try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {} };
-document.addEventListener('click', function (e) { if (e.target.closest('button, .case')) tap(); });
-
-/* баланс */
-var balance = parseInt(localStorage.getItem('bal3'));
-if (isNaN(balance)) balance = 10;
-function setBalance(v) {
-  var old = balance;
-  balance = Math.max(0, Math.round(v * 100) / 100);
-  localStorage.setItem('bal3', balance);
-  $('bal').textContent = balance;
-  if (balance > old) { var b = $('balbox'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
-  $('bonusbox').innerHTML = balance < 1 ? '<button class="green" id="bonus">🎁 Бесплатные 5 звёзд</button>' : '';
-  if ($('bonus')) $('bonus').onclick = function () { setBalance(5); };
-}
-setBalance(balance);
-function shake(id) { var e = $(id); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }
-
-/* вкладки и ставки */
-var tabBtns = document.querySelectorAll('.tabs button');
-tabBtns.forEach(function (b) {
-  b.onclick = function () {
-    tabBtns.forEach(function (x) { x.classList.remove('on'); });
-    b.classList.add('on');
-    ['g-cow', 'g-rocket', 'g-cases', 'g-coin', 'g-wheel'].forEach(function (t) {
-      $(t).classList.toggle('hide', t !== b.dataset.tab);
-    });
-  };
-});
-var bet = 1;
-document.querySelectorAll('.bets').forEach(function (box) {
-  [1, 2, 5, 10].forEach(function (v) {
-    var b = document.createElement('button');
-    b.className = 'bet' + (v === 1 ? ' on' : ''); b.textContent = v; b.dataset.v = v;
-    b.onclick = function () {
-      if (busy()) return; bet = v;
-      document.querySelectorAll('.bet').forEach(function (x) { x.classList.toggle('on', +x.dataset.v === v); });
-      refresh();
-    };
-    box.appendChild(b);
-  });
-});
-function busy() { return cplay || jumping || rplay || opening || flipping; }
-
-/* коровка */
-var LANES = 8, step = 0, cplay = false, jumping = false;
-function cm(s) { return Math.pow(1.35, s); }
-function cc(s) { return Math.min(0.15 + s * 0.05, 0.6); }
-function pos(i) { return ((i + 0.5) / (LANES + 1) * 100) + '%'; }
-function buildRoad() {
-  var road = $('road'); road.innerHTML = '';
-  for (var i = 0; i <= LANES; i++) { var d = document.createElement('div'); d.className = 'lane'; road.appendChild(d); }
-  var c = document.createElement('div'); c.id = 'cowsprite'; c.textContent = '🐄'; c.style.left = pos(0); road.appendChild(c);
-}
-function refresh() {
-  var lanes = $('road').querySelectorAll('.lane');
-  lanes.forEach(function (d, i) {
-    d.classList.toggle('done', i < step);
-    d.textContent = i < step ? '✔' : (i === LANES ? '🏁' : '');
-  });
-  $('cwin').textContent = (bet * cm(step)).toFixed(2);
-  $('cstart').disabled = cplay || jumping; $('cjump').disabled = !cplay || jumping; $('ccash').disabled = !cplay || step === 0 || jumping;
-}
-$('cstart').onclick = function () {
-  if (busy()) return;
-  if (balance < bet) { $('cmsg').textContent = 'Не хватает звёзд'; return; }
-  setBalance(balance - bet); step = 0; cplay = true;
-  var sp = $('cowsprite'); sp.classList.remove('dead'); sp.style.left = pos(0);
-  var car = $('road').querySelector('.car'); if (car) car.remove();
-  $('cmsg').textContent = 'Прыгай или забирай!'; refresh();
-};
-function cfinish() {
-  var w = bet * cm(step); setBalance(balance + w); cplay = false;
-  $('cmsg').textContent = 'Забрал ' + w.toFixed(2) + ' ⭐'; hap('success'); refresh();
-}
-$('cjump').onclick = function () {
-  if (!cplay || jumping) return; jumping = true; refresh();
-  var sp = $('cowsprite'); sp.classList.remove('hop'); void sp.offsetWidth; sp.classList.add('hop');
-  var crash = Math.random() < cc(step);
-  sp.style.left = pos(step + 1);
-  setTimeout(function () {
-    jumping = false;
-    if (crash) {
-      cplay = false;
-      var car = document.createElement('div'); car.className = 'car'; car.textContent = '🚗'; car.style.left = pos(step + 1);
-      $('road').appendChild(car); sp.classList.add('dead'); shake('road');
-      $('cmsg').textContent = 'Сбили! Ставка сгорела'; hap('error'); refresh(); return;
-    }
-    step++; if (step >= LANES) cfinish(); else refresh();
-  }, 380);
-};
-$('ccash').onclick = function () { if (cplay && step > 0 && !jumping) cfinish(); };
-buildRoad(); refresh();
-
-/* ракета */
-var rplay = false, rm = 1, crashAt = 0, timer = null;
-function rdraw() {
-  $('mult').textContent = 'x' + rm.toFixed(2);
-  $('rk').style.bottom = Math.min((rm - 1) * 150, 150) + 'px';
-  $('rstart').disabled = rplay; $('rcash').disabled = !rplay;
-}
-$('rstart').onclick = function () {
-  if (busy()) return;
-  if (balance < bet) { $('rmsg').textContent = 'Не хватает звёзд'; return; }
-  setBalance(balance - bet); rplay = true; rm = 1;
-  crashAt = 1 + Math.random() * 1.4; $('rk').textContent = '🚀'; $('rmsg').textContent = 'Летим!';
-  timer = setInterval(function () {
-    rm += 0.02;
-    if (rm >= 2) { rm = 2; rwin('Долетел до Луны! '); return; }
-    if (rm >= crashAt) {
-      clearInterval(timer); rplay = false; $('rk').textContent = '💥';
-      $('rmsg').textContent = 'Взрыв на x' + rm.toFixed(2); hap('error'); shake('mult');
-    }
-    rdraw();
-  }, 100);
-  rdraw();
-};
-function rwin(prefix) {
-  clearInterval(timer); var w = bet * rm; setBalance(balance + w); rplay = false;
-  $('rmsg').textContent = prefix + 'Забрал ' + w.toFixed(2) + ' ⭐'; hap('success'); rdraw();
-}
-$('rcash').onclick = function () { if (rplay) rwin(''); };
-rdraw();
-
-/* кейсы: 5 уровней по 40 игроков = 200 кейсов */
-var PLAYERS = ['⚽ Роналду','⚽ Месси','⚽ Холланд','⚽ Мбаппе','⚽ Винисиус','⚽ Беллингем','⚽ Салах','⚽ Левандовски','⚽ Неймар','⚽ Модрич','⚽ Де Брёйне','⚽ Кейн','⚽ Ямаль','⚽ Бензема','⚽ Гризманн','⚽ Родри',
- '🏀 Леброн','🏀 Карри','🏀 Дончич','🏀 Дюрэнт','🏀 Адетокумбо','🏀 Йокич','🏀 Эмбиид','🏀 Тэйтум','🏀 Уэмбаньяма','🏀 Джордан','🏀 Брайант','🏀 О’Нил',
- '🎾 Джокович','🎾 Надаль','🎾 Федерер','🎾 Алькарас','🎾 Синнер','🎾 Медведев','🎾 Зверев','🎾 Рублёв','🎾 Уильямс','🎾 Свёнтек','🎾 Сабаленка','🎾 Рыбакина'];
-var SPORTC = {'⚽': 'linear-gradient(135deg,#1f9a3a,#0b5a20)', '🏀': 'linear-gradient(135deg,#f08a24,#a04a0a)', '🎾': 'linear-gradient(135deg,#c6d82b,#7a8a10)'};
-var TIERS = [{n:'Бронза',p:1,c:'#cd7f32'},{n:'Серебро',p:2,c:'#c0c0c0'},{n:'Золото',p:3,c:'#ffd700'},{n:'Платина',p:5,c:'#6fe3ff'},{n:'Алмаз',p:10,c:'#b57bff'}];
-var DROPS = [[0.2,40,'🥉','#8a8a8a'],[0.5,30,'🥈','#4aa3ff'],[1,15,'🥇','#4be06a'],[2,10,'💎','#b57bff'],[5,4,'👑','#ffd700'],[20,1,'🏆','#ff5a52']];
-var tier = 0, opening = false;
-function drawTiers() {
-  $('tiers').innerHTML = '';
-  TIERS.forEach(function (t, i) {
-    var b = document.createElement('button'); b.textContent = t.n + ' ' + t.p + '⭐';
-    b.className = i === tier ? 'bet on' : 'bet'; b.style.fontSize = '14px';
-    b.onclick = function () { if (opening) return; tier = i; drawTiers(); drawGrid(); };
-    $('tiers').appendChild(b);
-  });
-}
-function drawGrid() {
-  $('grid').innerHTML = ''; var t = TIERS[tier];
-  PLAYERS.forEach(function (name, idx) {
-    var emoji = name.split(' ')[0], nm = name.substring(emoji.length + 1);
-    var d = document.createElement('div'); d.className = 'case';
-    d.style.borderColor = t.c; d.style.boxShadow = '0 0 14px ' + t.c + '66';
-    d.innerHTML = '<div class="av" style="background:' + SPORTC[emoji] + '"><em>' + emoji + '</em>' + nm.substring(0, 2) '<small>' + ((idx * 7) % 98 + 1) + '</small></div><div class="nm">' + nm + '</div><div class="pr">' + t.p + ' ⭐</div>';
-    d.onclick = function () { openCase(nm); };
-    $('grid').appendChild(d);
-  });
-}
-function rollDrop() {
-  var r = Math.random() * 100;
-  for (var i = 0; i < DROPS.length; i++) { if (r < DROPS[i][1]) return DROPS[i]; r -= DROPS[i][1]; }
-  return DROPS[0];
-}
-function openCase(name) {
-  if (busy()) return; var t = TIERS[tier];
-  if (balance < t.p) { $('kmsg').textContent = 'Не хватает звёзд'; return; }
-  setBalance(balance - t.p); opening = true; $('kmsg').textContent = 'Открываем кейс ' + name + '...';
-  var pick = rollDrop(), N = 46, WIN = 38, strip = $('strip');
-  strip.style.transition = 'none'; strip.style.transform = 'translateX(0)'; strip.innerHTML = '';
-  for (var i = 0; i < N; i++) {
-    var d = i === WIN ? pick : DROPS[Math.floor(Math.random() * DROPS.length)];
-    var el = document.createElement('div'); el.className = 'item'; el.style.borderColor = d[3];
-    el.innerHTML = d[2] + '<b style="color:' + d[3] + '">x' + d[0] + '</b>';
-    if (i === WIN) el.id = 'winitem';
-    strip.appendChild(el);
-  }
-  void strip.offsetWidth;
-  var vw = $('reelbox').clientWidth;
-  var target = WIN * 84 + 40 - vw / 2 + (Math.random() * 30 - 15);
-  strip.style.transition = 'transform 3.6s cubic-bezier(.12,.7,.15,1)';
-  strip.style.transform = 'translateX(' + (-target) + 'px)';
-  setTimeout(function () { result(t, pick); }, 3800);
-}
-function result(t, pick) {
-  var w = Math.round(t.p * pick[0] * 100) / 100; setBalance(balance + w);
-  $('kmsg').textContent = 'Выпало x' + pick[0] + ': ' + w + ' ⭐'; hap('success');
-  var wi = $('winitem'); if (wi) wi.classList.add('win');
-  opening = false;
-}
-drawTiers(); drawGrid();
-
-/* монетка */
-var side = 0, flipping = false;
-document.querySelectorAll('.side').forEach(function (b) {
-  b.onclick = function () {
-    if (flipping) return; side = +b.dataset.s;
-    document.querySelectorAll('.side').forEach(function (x) { x.classList.toggle('on', x === b); });
-  };
-});
-$('fstart').onclick = function () {
-  if (busy()) return;
-  if (balance < bet) { $('fmsg').textContent = 'Не хватает звёзд'; return; }
-  setBalance(balance - bet); flipping = true; $('fmsg').textContent = 'Летит...';
-  var n = 0, faces = ['🪙', '⚪'];
-  var sp = setInterval(function () {
-    $('coin').textContent = faces[n % 2];
-    if (++n > 10) {
-      clearInterval(sp); var res = Math.random() < 0.5 ? 0 : 1; flipping = false;
-      $('coin').textContent = res === 0 ? '🦅' : '🌑';
-      if (res === side) { var w = Math.round(bet * 1.9 * 100) / 100; setBalance(balance + w); $('fmsg').textContent = 'Угадал! +' + w + ' ⭐'; hap('success'); }
-      else { $('fmsg').textContent = 'Мимо. Ставка сгорела'; hap('error'); shake('coin'); }
-    }
-  }, 100);
-};
-
-/* колесо */
-var PRIZES = [[0,20],[1,35],[2,25],[3,12],[5,7],[10,1]];
-function wleft() { return Math.max(0, 60 - Math.floor((Date.now() - (+localStorage.getItem('wheelAt') || 0)) / 1000)); }
-function wupdate() {
-  var s = wleft(); $('wspin').disabled = s > 0;
-  if (s > 0) $('wmsg').textContent = 'Следующий спин через ' + s + ' сек.';
-}
-setInterval(wupdate, 1000);
-$('wspin').onclick = function () {
-  if (wleft() > 0) return;
-  localStorage.setItem('wheelAt', Date.now()); wupdate();
-  var n = 0, sp = setInterval(function () {
-    $('wprize').textContent = PRIZES[Math.floor(Math.random() * PRIZES.length)][0] + ' ⭐';
-    if (++n > 15) {
-      clearInterval(sp); var r = Math.random() * 100, p = PRIZES[0];
-      for (var i = 0; i < PRIZES.length; i++) { if (r < PRIZES[i][1]) { p = PRIZES[i]; break; } r -= PRIZES[i][1]; }
-      $('wprize').textContent = p[0] + ' ⭐'; setBalance(balance + p[0]);
-      $('wmsg').textContent = p[0] > 0 ? 'Выиграл ' + p[0] + ' ⭐' : 'Пусто, попробуй ещё'; hap('success');
-    }
-  }, 100);
-};
-wupdate();
-
-/* снег */
-var cv = $('snow'), ctx = cv.getContext('2d'), fl = [];
-function rs() { cv.width = innerWidth; cv.height = inner
+:root{--bg:#0e1220;--card:#1a2036;--line:#2a3354;--tx:#f2f4ff;--mut:#8b94b8;--ac:#ffb020;--ok:#3ddc97;--bad:#ff5470}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+#top b{color:var(--ac);font-size:20px}
+#back{background:none;border:0;color:var(--tx);font-size:16px;padding:6px 0}
+#view{padding:14px;max-width:480px;margin:0 auto}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 12px;text-align:center}
+.tile i{font-style:normal;font-size:46px;display:block}
+.tile b{display:block;margin-top:6px}.tile small{color:var(--mut)}
+button{font:inherit;color:var(--tx)}
+.main{width:100%;background:var(--ac);color:#201400;border:0;border-radius:14px;padding:15px;font-size:18px;font-weight:700;margin-top:12px}
+.main:disabled{opacity:.45}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 13px}
+.chip.on{border-color:var(--ac);color:var(--ac)}
+.bar{display:flex;gap:8px;align-items:center;justify-content:center;margin:8px 0}
+.bar b{min-width:60px;text-align:center;font-size:20px}
+.row{display:flex;justify-content:space-between;gap:8px;margin:10px 0;color:var(--mut)}
+.row b{color:var(--tx)}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.cell{aspect-ratio:1;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:26px}
+.cell.gem{background:#143a2c;border-color:var(--ok)}
+.cell.mine{background:#3d1622;border-color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);padding:10px 16px;border-radius:12px;opacity:0;transition:.25s;pointer-events:none}
+#toast.on{opacity:1}
+.win{color:var(--ok)}.lose{color:var(--bad)}
+#res{min-height:30px;text-align:center;font-size:19px;margin-top:10px}
+</style></head><body>
+<div id="top"><button id="back" hidden>← Игры</button><span id="ttl">Игры</span><span>🪙 <b id="bal">0</b></span></div>
+<div id="view"></div><div id="toast"></div>
+<script src="core.js"></script>
+<script src="cases.js"></script>
+<script src="mines.js"></script>
+<script src="wheel.js"></script>
+<script src="crash.js"></script>
+<script src="tower.js"></script>
+<script src="slots.js"></script>
+<script>App.home()</script>
+</body></html>

@@ -41,23 +41,36 @@ window.onerror = function (m, s, l) {
   button.green { background: linear-gradient(180deg, #4be06a, #1f9a3a); box-shadow: 0 5px 0 #136325, 0 8px 14px rgba(0,0,0,.4); }
   button.red { background: linear-gradient(180deg, #ff7a73, #cc2f2a); box-shadow: 0 5px 0 #86191a, 0 8px 14px rgba(0,0,0,.4); }
   button.gold { background: linear-gradient(180deg, #ffd45a, #e8962a); box-shadow: 0 5px 0 #9a5d10, 0 8px 14px rgba(0,0,0,.4); }
-  button.gray { background: linear-gradient(180deg, #6b7a99, #3d4a66); box-shadow: 0 5px 0 #263046, 0 8px 14px rgba(0,0,0,.4); }
   .tabs button { margin: 0; padding: 8px 2px; font-size: 11px; line-height: 1.3; }
   .tabs button span { display: block; font-size: 22px; }
-  .tabs button.on { background: linear-gradient(180deg, #ffd45a, #e8962a); box-shadow: 0 5px 0 #9a5d10; }
-  button.bet.on, button.side.on { background: linear-gradient(180deg, #ffd45a, #e8962a); box-shadow: 0 5px 0 #9a5d10; }
-  .road { display: flex; gap: 3px; justify-content: center; margin: 10px 0; }
-  .lane { width: 36px; height: 52px; border-radius: 8px; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; font-size: 22px; }
-  .lane.done { background: rgba(46,160,67,.6); } .lane.cow { background: rgba(245,166,35,.6); } .lane.hit { background: rgba(217,83,79,.8); }
+  .tabs button.on, button.bet.on, button.side.on { background: linear-gradient(180deg, #ffd45a, #e8962a); box-shadow: 0 5px 0 #9a5d10; }
+  .road { position: relative; display: flex; gap: 3px; margin: 18px 0; }
+  .lane { flex: 1; height: 58px; border-radius: 8px; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; font-size: 18px; transition: background .3s; }
+  .lane.done { background: rgba(46,160,67,.6); }
+  #cowsprite { position: absolute; top: 50%; left: 5.5%; font-size: 32px; transform: translate(-50%, -50%); transition: left .35s ease, transform .4s, opacity .4s; z-index: 2; }
+  #cowsprite.hop { animation: hop .35s; }
+  @keyframes hop { 50% { margin-top: -36px; } }
+  #cowsprite.dead { transform: translate(-50%, -50%) rotate(180deg); opacity: .5; }
+  .car { position: absolute; top: 50%; font-size: 34px; transform: translate(-50%, -50%); animation: car .3s ease-out; z-index: 3; }
+  @keyframes car { from { margin-left: 120px; opacity: 0; } }
   .sky { position: relative; height: 200px; border-radius: 16px; margin: 10px 0; overflow: hidden; background: linear-gradient(180deg, #02040d, #10264d); }
   #moon { position: absolute; top: 8px; right: 20px; font-size: 40px; }
   #rk { position: absolute; left: 50%; bottom: 0; font-size: 40px; transform: translateX(-50%); transition: bottom .1s linear; }
   #mult { position: absolute; left: 12px; top: 10px; font-size: 30px; font-weight: 800; }
   .msg { min-height: 24px; margin-top: 6px; font-size: 17px; font-weight: 600; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-  .case { padding: 10px 6px; border-radius: 14px; background: rgba(0,0,0,.3); border: 2px solid; font-size: 14px; transition: transform .1s; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .case { padding: 12px 6px; border-radius: 16px; background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.5)); border: 2px solid; transition: transform .1s; }
   .case:active { transform: scale(.94); }
-  .case b { display: block; font-size: 30px; }
+  .av { position: relative; width: 66px; height: 66px; border-radius: 50%; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; border: 3px solid rgba(255,255,255,.6); }
+  .av small { position: absolute; bottom: -6px; right: -8px; background: #000; border-radius: 10px; font-size: 12px; padding: 1px 6px; }
+  .av em { position: absolute; top: -8px; left: -8px; font-style: normal; font-size: 18px; }
+  .nm { font-weight: 700; font-size: 14px; } .pr { opacity: .85; font-size: 13px; margin-top: 2px; }
+  #reelbox { position: relative; height: 104px; overflow: hidden; border-radius: 14px; background: rgba(0,0,0,.4); margin: 8px 0; }
+  #reelbox::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: #ffd700; box-shadow: 0 0 10px #ffd700; z-index: 2; }
+  #strip { display: flex; height: 100%; align-items: center; padding-left: 0; will-change: transform; }
+  .item { flex: none; width: 80px; height: 88px; margin-right: 4px; border-radius: 12px; border: 2px solid; background: rgba(255,255,255,.08); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 32px; }
+  .item b { font-size: 13px; margin-top: 2px; }
+  .win { animation: pop .6s 3; }
   .big { font-size: 64px; min-height: 84px; }
   .note { opacity: .6; font-size: 12px; margin-top: 14px; }
 </style>
@@ -98,7 +111,7 @@ window.onerror = function (m, s, l) {
   <div class="card hide" id="g-cases">
     <h2>Кейсы</h2>
     <div id="tiers"></div>
-    <div class="big" id="reel">🎁</div>
+    <div id="reelbox"><div id="strip"></div></div>
     <div class="msg" id="kmsg">Выбери кейс</div>
     <div class="grid" id="grid"></div>
   </div>
@@ -167,48 +180,62 @@ document.querySelectorAll('.bets').forEach(function (box) {
     b.onclick = function () {
       if (busy()) return; bet = v;
       document.querySelectorAll('.bet').forEach(function (x) { x.classList.toggle('on', +x.dataset.v === v); });
-      drawRoad();
+      refresh();
     };
     box.appendChild(b);
   });
 });
-function busy() { return cplay || rplay || opening || flipping; }
+function busy() { return cplay || jumping || rplay || opening || flipping; }
 
 /* коровка */
-var LANES = 8, step = 0, cplay = false;
+var LANES = 8, step = 0, cplay = false, jumping = false;
 function cm(s) { return Math.pow(1.35, s); }
 function cc(s) { return Math.min(0.15 + s * 0.05, 0.6); }
-function drawRoad(hit) {
-  $('road').innerHTML = '';
-  for (var i = 0; i <= LANES; i++) {
-    var d = document.createElement('div'); d.className = 'lane';
-    if (i < step) { d.classList.add('done'); d.textContent = '✔'; }
-    if (i === step && hit === undefined) { d.classList.add('cow'); d.textContent = '🐄'; }
-    if (hit !== undefined && i === hit) { d.classList.add('hit'); d.textContent = '🚗'; }
-    $('road').appendChild(d);
-  }
+function pos(i) { return ((i + 0.5) / (LANES + 1) * 100) + '%'; }
+function buildRoad() {
+  var road = $('road'); road.innerHTML = '';
+  for (var i = 0; i <= LANES; i++) { var d = document.createElement('div'); d.className = 'lane'; road.appendChild(d); }
+  var c = document.createElement('div'); c.id = 'cowsprite'; c.textContent = '🐄'; c.style.left = pos(0); road.appendChild(c);
+}
+function refresh() {
+  var lanes = $('road').querySelectorAll('.lane');
+  lanes.forEach(function (d, i) {
+    d.classList.toggle('done', i < step);
+    d.textContent = i < step ? '✔' : (i === LANES ? '🏁' : '');
+  });
   $('cwin').textContent = (bet * cm(step)).toFixed(2);
-  $('cstart').disabled = cplay; $('cjump').disabled = !cplay; $('ccash').disabled = !cplay || step === 0;
+  $('cstart').disabled = cplay || jumping; $('cjump').disabled = !cplay || jumping; $('ccash').disabled = !cplay || step === 0 || jumping;
 }
 $('cstart').onclick = function () {
   if (busy()) return;
   if (balance < bet) { $('cmsg').textContent = 'Не хватает звёзд'; return; }
-  setBalance(balance - bet); step = 0; cplay = true; $('cmsg').textContent = 'Прыгай или забирай!'; drawRoad();
+  setBalance(balance - bet); step = 0; cplay = true;
+  var sp = $('cowsprite'); sp.classList.remove('dead'); sp.style.left = pos(0);
+  var car = $('road').querySelector('.car'); if (car) car.remove();
+  $('cmsg').textContent = 'Прыгай или забирай!'; refresh();
 };
 function cfinish() {
   var w = bet * cm(step); setBalance(balance + w); cplay = false;
-  $('cmsg').textContent = 'Забрал ' + w.toFixed(2) + ' ⭐'; hap('success'); drawRoad();
+  $('cmsg').textContent = 'Забрал ' + w.toFixed(2) + ' ⭐'; hap('success'); refresh();
 }
 $('cjump').onclick = function () {
-  if (!cplay) return;
-  if (Math.random() < cc(step)) {
-    cplay = false; drawRoad(step + 1); shake('road');
-    $('cmsg').textContent = 'Сбили! Ставка сгорела'; hap('error'); return;
-  }
-  step++; if (step >= LANES) cfinish(); else drawRoad();
+  if (!cplay || jumping) return; jumping = true; refresh();
+  var sp = $('cowsprite'); sp.classList.remove('hop'); void sp.offsetWidth; sp.classList.add('hop');
+  var crash = Math.random() < cc(step);
+  sp.style.left = pos(step + 1);
+  setTimeout(function () {
+    jumping = false;
+    if (crash) {
+      cplay = false;
+      var car = document.createElement('div'); car.className = 'car'; car.textContent = '🚗'; car.style.left = pos(step + 1);
+      $('road').appendChild(car); sp.classList.add('dead'); shake('road');
+      $('cmsg').textContent = 'Сбили! Ставка сгорела'; hap('error'); refresh(); return;
+    }
+    step++; if (step >= LANES) cfinish(); else refresh();
+  }, 380);
 };
-$('ccash').onclick = function () { if (cplay && step > 0) cfinish(); };
-drawRoad();
+$('ccash').onclick = function () { if (cplay && step > 0 && !jumping) cfinish(); };
+buildRoad(); refresh();
 
 /* ракета */
 var rplay = false, rm = 1, crashAt = 0, timer = null;
@@ -244,44 +271,60 @@ rdraw();
 var PLAYERS = ['⚽ Роналду','⚽ Месси','⚽ Холланд','⚽ Мбаппе','⚽ Винисиус','⚽ Беллингем','⚽ Салах','⚽ Левандовски','⚽ Неймар','⚽ Модрич','⚽ Де Брёйне','⚽ Кейн','⚽ Ямаль','⚽ Бензема','⚽ Гризманн','⚽ Родри',
  '🏀 Леброн','🏀 Карри','🏀 Дончич','🏀 Дюрэнт','🏀 Адетокумбо','🏀 Йокич','🏀 Эмбиид','🏀 Тэйтум','🏀 Уэмбаньяма','🏀 Джордан','🏀 Брайант','🏀 О’Нил',
  '🎾 Джокович','🎾 Надаль','🎾 Федерер','🎾 Алькарас','🎾 Синнер','🎾 Медведев','🎾 Зверев','🎾 Рублёв','🎾 Уильямс','🎾 Свёнтек','🎾 Сабаленка','🎾 Рыбакина'];
+var SPORTC = {'⚽': 'linear-gradient(135deg,#1f9a3a,#0b5a20)', '🏀': 'linear-gradient(135deg,#f08a24,#a04a0a)', '🎾': 'linear-gradient(135deg,#c6d82b,#7a8a10)'};
 var TIERS = [{n:'Бронза',p:1,c:'#cd7f32'},{n:'Серебро',p:2,c:'#c0c0c0'},{n:'Золото',p:3,c:'#ffd700'},{n:'Платина',p:5,c:'#6fe3ff'},{n:'Алмаз',p:10,c:'#b57bff'}];
-var DROPS = [[0.2,40,'🥉'],[0.5,30,'🥈'],[1,15,'🥇'],[2,10,'💎'],[5,4,'👑'],[20,1,'🏆']];
+var DROPS = [[0.2,40,'🥉','#8a8a8a'],[0.5,30,'🥈','#4aa3ff'],[1,15,'🥇','#4be06a'],[2,10,'💎','#b57bff'],[5,4,'👑','#ffd700'],[20,1,'🏆','#ff5a52']];
 var tier = 0, opening = false;
 function drawTiers() {
   $('tiers').innerHTML = '';
   TIERS.forEach(function (t, i) {
     var b = document.createElement('button'); b.textContent = t.n + ' ' + t.p + '⭐';
     b.className = i === tier ? 'bet on' : 'bet'; b.style.fontSize = '14px';
-    b.onclick = function () { tier = i; drawTiers(); drawGrid(); };
+    b.onclick = function () { if (opening) return; tier = i; drawTiers(); drawGrid(); };
     $('tiers').appendChild(b);
   });
 }
 function drawGrid() {
   $('grid').innerHTML = ''; var t = TIERS[tier];
-  PLAYERS.forEach(function (name) {
-    var d = document.createElement('div'); d.className = 'case'; d.style.borderColor = t.c;
-    d.innerHTML = '<b>🎁</b>' + name + '<br>' + t.p + ' ⭐';
-    d.onclick = function () { openCase(name); };
+  PLAYERS.forEach(function (name, idx) {
+    var emoji = name.split(' ')[0], nm = name.substring(emoji.length + 1);
+    var d = document.createElement('div'); d.className = 'case';
+    d.style.borderColor = t.c; d.style.boxShadow = '0 0 14px ' + t.c + '66';
+    d.innerHTML = '<div class="av" style="background:' + SPORTC[emoji] + '"><em>' + emoji + '</em>' + nm.substring(0, 2) '<small>' + ((idx * 7) % 98 + 1) + '</small></div><div class="nm">' + nm + '</div><div class="pr">' + t.p + ' ⭐</div>';
+    d.onclick = function () { openCase(nm); };
     $('grid').appendChild(d);
   });
+}
+function rollDrop() {
+  var r = Math.random() * 100;
+  for (var i = 0; i < DROPS.length; i++) { if (r < DROPS[i][1]) return DROPS[i]; r -= DROPS[i][1]; }
+  return DROPS[0];
 }
 function openCase(name) {
   if (busy()) return; var t = TIERS[tier];
   if (balance < t.p) { $('kmsg').textContent = 'Не хватает звёзд'; return; }
-  setBalance(balance - t.p); opening = true; $('kmsg').textContent = 'Открываем ' + name + '...';
-  var icons = DROPS.map(function (d) { return d[2]; }); var n = 0;
-  function rnd() { return icons[Math.floor(Math.random() * icons.length)]; }
-  var sp = setInterval(function () {
-    $('reel').textContent = rnd() + rnd() + rnd();
-    if (++n > 14) { clearInterval(sp); result(t); }
-  }, 100);
+  setBalance(balance - t.p); opening = true; $('kmsg').textContent = 'Открываем кейс ' + name + '...';
+  var pick = rollDrop(), N = 46, WIN = 38, strip = $('strip');
+  strip.style.transition = 'none'; strip.style.transform = 'translateX(0)'; strip.innerHTML = '';
+  for (var i = 0; i < N; i++) {
+    var d = i === WIN ? pick : DROPS[Math.floor(Math.random() * DROPS.length)];
+    var el = document.createElement('div'); el.className = 'item'; el.style.borderColor = d[3];
+    el.innerHTML = d[2] + '<b style="color:' + d[3] + '">x' + d[0] + '</b>';
+    if (i === WIN) el.id = 'winitem';
+    strip.appendChild(el);
+  }
+  void strip.offsetWidth;
+  var vw = $('reelbox').clientWidth;
+  var target = WIN * 84 + 40 - vw / 2 + (Math.random() * 30 - 15);
+  strip.style.transition = 'transform 3.6s cubic-bezier(.12,.7,.15,1)';
+  strip.style.transform = 'translateX(' + (-target) + 'px)';
+  setTimeout(function () { result(t, pick); }, 3800);
 }
-function result(t) {
-  var r = Math.random() * 100, pick = DROPS[0];
-  for (var i = 0; i < DROPS.length; i++) { if (r < DROPS[i][1]) { pick = DROPS[i]; break; } r -= DROPS[i][1]; }
+function result(t, pick) {
   var w = Math.round(t.p * pick[0] * 100) / 100; setBalance(balance + w);
-  $('reel').textContent = pick[2]; $('kmsg').textContent = 'Выпало x' + pick[0] + ': ' + w + ' ⭐';
-  hap('success'); opening = false;
+  $('kmsg').textContent = 'Выпало x' + pick[0] + ': ' + w + ' ⭐'; hap('success');
+  var wi = $('winitem'); if (wi) wi.classList.add('win');
+  opening = false;
 }
 drawTiers(); drawGrid();
 
@@ -334,18 +377,4 @@ wupdate();
 
 /* снег */
 var cv = $('snow'), ctx = cv.getContext('2d'), fl = [];
-function rs() { cv.width = innerWidth; cv.height = innerHeight; }
-rs(); addEventListener('resize', rs);
-for (var i = 0; i < 70; i++) fl.push({x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: Math.random() * 3 + 1, s: Math.random() + 0.4, d: Math.random() * 2});
-(function snow() {
-  ctx.clearRect(0, 0, cv.width, cv.height); ctx.fillStyle = 'rgba(255,255,255,.85)';
-  fl.forEach(function (f) {
-    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
-    f.y += f.s; f.x += Math.sin(f.y / 30 + f.d) * 0.5;
-    if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; }
-  });
-  requestAnimationFrame(snow);
-})();
-</script>
-</body>
-</html>
+function rs() { cv.width = innerWidth; cv.height = inner

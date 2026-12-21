@@ -1,46 +1,153 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-  <title>Моё приложение</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    body {
-      margin: 0; padding: 24px; text-align: center;
-      font-family: -apple-system, sans-serif;
-      background: var(--tg-theme-bg-color, #fff);
-      color: var(--tg-theme-text-color, #000);
-    }
-    #count { font-size: 64px; margin: 24px 0; }
-    button {
-      font-size: 20px; padding: 14px 28px; border: 0; border-radius: 12px;
-      background: var(--tg-theme-button-color, #3390ec);
-      color: var(--tg-theme-button-text-color, #fff);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Игра</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; min-height: 100vh; text-align: center;
+    font-family: -apple-system, Arial, sans-serif; color: #fff;
+    background: linear-gradient(180deg, #0b1d3a, #1d3b6b);
+  }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .wrap { position: relative; z-index: 1; max-width: 420px; margin: 0 auto; }
+  .balance { font-size: 22px; margin: 8px 0 16px; }
+  .card {
+    background: rgba(255,255,255,0.1); border-radius: 18px;
+    padding: 16px; margin-bottom: 16px; backdrop-filter: blur(6px);
+  }
+  .road { font-size: 44px; letter-spacing: 6px; min-height: 60px; margin: 12px 0; }
+  .mult { font-size: 32px; font-weight: bold; margin: 8px 0; }
+  button {
+    font-size: 18px; padding: 12px 22px; margin: 4px; border: 0;
+    border-radius: 12px; background: #3390ec; color: #fff;
+  }
+  button.green { background: #2fb344; }
+  button:disabled { opacity: 0.4; }
+  .bets button { background: rgba(255,255,255,0.2); padding: 8px 16px; }
+  .bets button.active { background: #f5a623; }
+  #msg { min-height: 24px; margin-top: 8px; }
+</style>
 </head>
 <body>
-  <h2 id="hello">Привет!</h2>
-  <div id="count">0</div>
-  <button id="btn">Нажми меня</button>
+<canvas id="snow"></canvas>
+<div class="wrap">
+  <div class="balance">⭐ <span id="bal">10</span></div>
 
-  <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
+  <div class="card">
+    <h3>Коровка 🐄</h3>
+    <div class="bets" id="bets">
+      Ставка:
+      <button data-b="1" class="active">1</button>
+      <button data-b="2">2</button>
+      <button data-b="5">5</button>
+    </div>
+    <div class="road" id="road">🐄</div>
+    <div class="mult" id="mult">x1.00</div>
+    <button id="start">Начать</button>
+    <button id="jump" disabled>Прыгнуть</button>
+    <button id="take" class="green" disabled>Забрать</button>
+    <div id="msg"></div>
+  </div>
+</div>
 
-    const user = tg.initDataUnsafe?.user;
-    if (user) {
-      document.getElementById('hello').textContent = 'Привет, ' + user.first_name + '!';
-    }
+<script>
+const tg = window.Telegram.WebApp;
+tg.ready(); tg.expand();
 
-    let n = 0;
-    document.getElementById('btn').onclick = () => {
-      n++;
-      document.getElementById('count').textContent = n;
-      tg.HapticFeedback.impactOccurred('light');
-    };
-  </script>
+// ----- баланс (игровые звёзды, бесплатные) -----
+let balance = parseFloat(localStorage.getItem('balance'));
+if (isNaN(balance)) balance = 10;
+function saveBalance() {
+  localStorage.setItem('balance', balance);
+  document.getElementById('bal').textContent = balance.toFixed(2).replace(/\.00$/, '');
+}
+saveBalance();
+
+// ----- коровка -----
+let bet = 1, playing = false, step = 0, mult = 1;
+const road = document.getElementById('road');
+const multEl = document.getElementById('mult');
+const msg = document.getElementById('msg');
+const btnStart = document.getElementById('start');
+const btnJump = document.getElementById('jump');
+const btnTake = document.getElementById('take');
+
+document.querySelectorAll('#bets button').forEach(b => {
+  b.onclick = () => {
+    if (playing) return;
+    bet = Number(b.dataset.b);
+    document.querySelectorAll('#bets button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+  };
+});
+
+function render() {
+  road.textContent = '🟩'.repeat(step) + '🐄';
+  multEl.textContent = 'x' + mult.toFixed(2);
+}
+
+btnStart.onclick = () => {
+  if (balance < bet) { msg.textContent = 'Не хватает звёзд'; return; }
+  balance -= bet; saveBalance();
+  playing = true; step = 0; mult = 1; msg.textContent = '';
+  render();
+  btnStart.disabled = true; btnJump.disabled = false; btnTake.disabled = true;
+};
+
+btnJump.onclick = () => {
+  if (!playing) return;
+  const crashChance = Math.min(0.15 + step * 0.06, 0.6);
+  if (Math.random() < crashChance) {
+    road.textContent = '🟩'.repeat(step) + '💥🚗';
+    msg.textContent = 'Сбила машина! Ставка потеряна';
+    endGame();
+    tg.HapticFeedback?.notificationOccurred('error');
+  } else {
+    step++; mult = Math.pow(1.35, step);
+    render();
+    btnTake.disabled = false;
+    tg.HapticFeedback?.impactOccurred('light');
+  }
+};
+
+btnTake.onclick = () => {
+  if (!playing || step === 0) return;
+  const win = bet * mult;
+  balance += win; saveBalance();
+  msg.textContent = 'Забрал ' + win.toFixed(2) + ' ⭐';
+  endGame();
+  tg.HapticFeedback?.notificationOccurred('success');
+};
+
+function endGame() {
+  playing = false;
+  btnStart.disabled = false; btnJump.disabled = true; btnTake.disabled = true;
+}
+
+// ----- снежинки -----
+const cv = document.getElementById('snow');
+const ctx = cv.getContext('2d');
+function resize() { cv.width = innerWidth; cv.height = innerHeight; }
+resize(); addEventListener('resize', resize);
+const flakes = Array.from({ length: 70 }, () => ({
+  x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+  r: Math.random() * 3 + 1, s: Math.random() * 1 + 0.4, d: Math.random() * 2
+}));
+function snow() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  flakes.forEach(f => {
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+    f.y += f.s; f.x += Math.sin(f.y / 30 + f.d) * 0.5;
+    if (f.y > cv.height) { f.y = -5; f.x = Math.random() * cv.width; }
+  });
+  requestAnimationFrame(snow);
+}
+snow();
+</script>
 </body>
 </html>
